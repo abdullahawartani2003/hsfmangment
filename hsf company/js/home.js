@@ -28,13 +28,35 @@
       video.style.display = "none";
     });
 
-    // Autoplay can be blocked; that is fine — the poster/gradient remains.
-    var playAttempt = video.play();
-    if (playAttempt && typeof playAttempt.catch === "function") {
-      playAttempt.catch(function () {
-        /* silent: browser blocked autoplay */
+    // Safari needs muted set as a property, not only as an attribute.
+    video.muted = true;
+
+    // Autoplay can be blocked (e.g. Low Power Mode). The poster stays visible,
+    // and we try again on the visitor's first interaction.
+    var events = ["pointerdown", "touchend", "click", "keydown"];
+    function stopRetrying() {
+      events.forEach(function (name) {
+        document.removeEventListener(name, tryPlay);
       });
     }
+    function tryPlay() {
+      var attempt = video.play();
+      if (attempt && typeof attempt.catch === "function") {
+        attempt.catch(function () {
+          /* still blocked: wait for the next interaction */
+        });
+      }
+    }
+    events.forEach(function (name) {
+      document.addEventListener(name, tryPlay, { passive: true });
+    });
+    video.addEventListener("playing", stopRetrying, { once: true });
+    tryPlay();
+
+    // Resume if the browser paused it while the tab was hidden.
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden && video.paused) tryPlay();
+    });
   }
 
   /* ----------------------------------------------------------------------

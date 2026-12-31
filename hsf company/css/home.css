@@ -31,6 +31,13 @@
   object-fit: cover;
 }
 
+/* Hide Safari's own play button when autoplay is blocked */
+.hero__video::-webkit-media-controls,
+.hero__video::-webkit-media-controls-start-playback-button {
+  display: none !important;
+  -webkit-appearance: none;
+}
+
 .hero__overlay {
   position: absolute;
   inset: 0;
